@@ -1,0 +1,16 @@
+__pycache__/
+.venv/
+*.pyc
+*.log
+*.jsonl
+*.sqlite*
+*.db*
+*.csv
+*.exe
+*.dll
+*.pdb
+.env*
+meter/bin/
+meter/obj/
+meter/*.json
+node_modules/

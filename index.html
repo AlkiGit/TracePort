@@ -1,0 +1,506 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TracePort · 연결 모니터</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172e42;--muted:#52697f;--edge:#dbe4eb;--green:#007465;--pad:clamp(14px,2.4vw,44px);--p:18px}
+[hidden]{display:none!important}
+body{margin:0;background:#f2f6f9;color:var(--ink);font:14px/1.5 "Segoe UI","Malgun Gothic",sans-serif;letter-spacing:-.25px;font-variant-numeric:tabular-nums;word-break:keep-all;overflow-wrap:anywhere}
+header{background:#102638;color:white}
+header>div,main{max-width:1800px;margin:auto;padding:0 var(--pad)}
+header>div,.line,.flex,#tools,.stat,.searchbar,.tabs,nav{display:flex;align-items:center;gap:12px}
+.line,#tools{justify-content:space-between}
+header>div{height:62px}
+header strong{font-size:21px;letter-spacing:-.6px}
+h1,h2,h3{margin:0;font-weight:650}
+h1{border-left:1px solid #446074;padding-left:16px;font-size:14px;color:#d8e6ec;margin-right:auto}
+h2{font-size:16px}h3{font-size:14px;margin:14px 0 6px}
+small,.muted{color:var(--muted);font-size:12px}
+#stamp{color:#bbcedb}#status{color:#6de8c6;font-size:13px}#status.stale{color:#ffd09e}
+button,input,select{font:inherit;font-size:13px;letter-spacing:inherit;color:var(--ink);background:white;border:1px solid #cdd9e3;border-radius:8px;padding:8px 12px;cursor:pointer;min-height:36px}
+button{font-weight:600}button:hover:not(:disabled){border-color:var(--green);filter:brightness(.97)}
+button:disabled,select:disabled{opacity:.59;cursor:default}button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #38bfa9;outline-offset:-3px}
+input{width:100%;cursor:text;background:#f8fafc}input::placeholder{color:#607488}select{padding:6px 8px}
+#stop{background:#203b50;color:#fff;border-color:#536b7d}
+#stop:hover{background:#753343;border-color:#ffa3aa}
+section,.metrics{background:white;border:1px solid var(--edge);border-radius:14px;box-shadow:0 2px 4px #1b405205;min-width:0;overflow:hidden}
+.metrics{margin:18px 0 12px;display:grid;grid-template-columns:repeat(3,1fr) 1.55fr;padding:16px 0}
+.metrics>div{padding:0 clamp(14px,1.7vw,30px);border-left:1px solid var(--edge);min-width:0}
+.metrics>div:first-child{border:0}.metrics small{font-size:13px;font-weight:500}
+.stat i{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:#336bc2;background:#edf4ff}
+.stat:nth-child(2) i{background:#ddf6f0;color:#008376}.stat:nth-child(3) i{background:#f0eefe;color:#7056c6}
+.stat b{display:block;font-size:28px;line-height:1.23;letter-spacing:-.8px;font-weight:650}
+#graph{display:block;width:100%;height:36px}
+#wire{background:#15394b;border-radius:12px;color:white;padding:12px var(--p)}
+.meterTitle{gap:9px;font-size:17px}.meterTitle svg{color:#61ebcc}
+#wireStatus{color:#91f2d6;background:#144e54;padding:4px 9px;border-radius:6px;font-size:12px;font-weight:600}
+.inactive #wireStatus{color:#fff1ce;background:#69502e}
+#globalRate{font-size:14px;color:#e3f2f8}
+#meterToggle{background:#67efd0;border:1px solid #8effe4;color:#073039;font-size:14px;font-weight:700;min-width:154px;padding:8px 16px;display:flex;align-items:center;justify-content:center;gap:9px}
+#meterToggle:before{content:'';width:11px;height:11px;background:currentColor;border-radius:2px}
+#meterToggle[data-mode=on]:before{width:0;height:0;background:none;border:6px solid transparent;border-right:0;border-left:10px solid currentColor}
+#meterNote:not(:empty){margin-top:6px;color:#ffe3a4}
+#tools{margin:10px 0}
+#coverage{font-size:13px;color:#385568;white-space:pre-wrap}
+#coverage:before,.dot{content:'';display:inline-block;width:8px;height:8px;background:#09a88f;border-radius:50%;margin-right:8px}
+#coverage.warn,.link{color:#a24c05;font-weight:600}#coverage.warn:before{background:#d77916}
+.tag{font-size:12px;background:#e1f6f0;color:#066f62;padding:4px 8px;border-radius:6px;white-space:nowrap}
+#alertBtn{display:flex;align-items:center;gap:8px;padding:6px 12px;flex-shrink:0}
+#alertBtn svg{width:17px}#alertBtn[aria-expanded=true] .chev{transform:rotate(180deg)}#alertBtn.attention,.attention .tag{background:#fff3df;color:#964403;border-color:#e3ad67}
+#alertBox{padding:var(--p);margin-bottom:12px}#alertBox .flex,.ai .flex{flex-wrap:wrap}
+#notices button{white-space:nowrap}
+.grid{display:grid;grid-template-columns:minmax(0,1.17fr) minmax(425px,1fr);gap:16px;height:clamp(478px,calc(100dvh - 345px),1100px)}
+#processes,#detail,#inspect{display:flex;flex-direction:column;min-height:0}
+#inspect{flex:1}
+.tabs,nav{border-bottom:1px solid var(--edge);gap:0;justify-content:space-between;padding:0 var(--p)}
+.tabs button,nav button{border:none;border-bottom:3px solid transparent;background:none;border-radius:0;color:var(--muted);padding:14px 2px 11px;font-size:14px;white-space:nowrap}
+.tabs button:hover,nav button:hover{color:var(--ink);background:#f8fbfc}
+.tabs .on,nav [aria-pressed=true]{color:var(--green);border-color:#008d7b}
+.searchbar{position:relative;margin:12px var(--p);gap:10px}
+.searchbar svg{position:absolute;left:12px;color:#647b90;width:17px}
+#search{padding-left:37px}#count{white-space:nowrap}
+#list,#panes,#answer,#searchlog,#notices{overflow:auto;scrollbar-width:thin;scrollbar-color:#bfced9 transparent}
+#list,#panes{flex:1;min-height:0;scrollbar-gutter:stable}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 62px 58px 60px;gap:6px;align-items:center;border:0;border-radius:0;border-bottom:1px solid #e8eef3;padding:10px var(--p);text-align:right;width:100%;font-size:14px;font-weight:400}
+.speed .row{grid-template-columns:minmax(0,1fr) 54px 80px 80px;font-size:13px}
+.row>div:first-child{text-align:left;min-width:0}
+.row.head{background:#f5f8fa;font-size:12px;color:var(--muted);padding-block:8px;padding-right:calc(var(--p) + 10px)}
+.row:hover:not(:disabled){background:#f3f9fb;border-color:var(--edge)}
+.row.sel,.row.sel:hover:not(:disabled){background:#e0f6f0;box-shadow:inset 4px 0 #00957e}
+.clip{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.row small{margin-top:3px}.dot{background:#a9b9c6}.dot.y{background:#009f86}.green{color:var(--green)}
+.identity{padding:14px var(--p) 10px}
+#name{font-size:19px;word-break:break-all}
+#path{font:12px/1.5 Consolas,monospace;color:#445e72;margin-top:6px;word-break:break-all;max-height:54px;overflow:auto;user-select:all}
+.ai{background:#f3f2ff;border:1px solid #dedbf8;border-radius:10px;margin:0 var(--p) 4px;padding:12px 14px}
+.ai h2{color:#493899}.ai h2 span{font-size:19px}.ai small{color:#604fb1}
+.ai .flex{gap:7px}.ai select{border-color:#ccc8ed}
+#ask{background:#5945be;color:white;border-color:#5945be}#ask:disabled{background:#dedaf7;color:#554b86;border-color:#cbc6ee;opacity:1}
+#answer{white-space:pre-wrap;line-height:1.6;font-size:13px;color:#504c71;margin-top:7px;max-height:min(19vh,185px)}
+#panes{padding:0 var(--p) 12px}
+.pane>.line{margin:12px 0!important}
+#io{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+#io>div{background:#eff8f7;padding:10px 14px;border-radius:9px}
+#io>div+div{background:#eef5fc}
+#io strong{font-size:17px}#io small{display:block}
+#xlog>div,.ev,#logs article,#searchlog article{padding:9px 0;border-bottom:1px solid var(--edge);font-size:13px}
+.ev b{font:600 14px Consolas,monospace}.ev small,#logs small,#searchlog small{display:block;margin-top:3px}
+#facts{font-size:13px;background:#eef5fb;padding:10px;border-radius:8px;margin-bottom:10px}
+#look,#learning,details{line-height:1.7;margin:12px 0}summary,#found a{cursor:pointer;color:var(--green);font-size:13px}
+#searchlog{max-height:300px}#found{white-space:pre-line}#found a,#learning small{display:block}
+#lookup{background:var(--green);color:white;white-space:nowrap}
+#mlbars{display:flex;height:36px;gap:4px;align-items:end;margin:12px 0}#mlbars i{flex:1;max-width:28px;border-radius:3px}
+#learning b{font-size:17px}
+.empty,#emptyDetail{text-align:center;color:var(--muted);padding:40px 12px}
+#back{display:none}footer{padding:14px 0 20px}
+@media(max-width:1100px){
+ :root{--pad:14px;--p:13px}.grid{gap:12px}.stat i{width:32px;height:32px}
+ .tabs button,nav button{font-size:13px}.stat{gap:8px}
+ .row{grid-template-columns:minmax(0,1fr) 53px 43px 45px}
+ .speed .row{grid-template-columns:minmax(0,1fr) 47px 68px 68px;font-size:12px}
+ .ai{padding:10px}.ai button{padding:6px 9px}
+}
+@media(max-width:900px){
+ .grid{display:block;height:auto}#processes{height:max(420px,calc(100dvh - 348px))}
+ .grid:not(.showDetail) #detail,.showDetail #processes{display:none}
+ #detail{height:max(570px,96dvh)}#back{display:block;border:0;align-self:start;color:var(--green)}
+ .metrics{grid-template-columns:repeat(3,1fr) 1.28fr}.stat i{display:none}
+ #tools,#wire .line{flex-wrap:wrap}#globalRate{order:3;width:100%}
+ #stamp{display:none}#coverage{white-space:normal}
+}
+@media(max-width:680px){
+ :root{--pad:10px;--p:12px}
+ header>div{height:54px;gap:7px}header strong{font-size:18px}header svg{width:26px}h1{display:none}#status{margin-left:auto;font-size:12px}#stop{padding:6px}
+ .metrics{grid-template-columns:1fr 1fr;gap:9px 0;padding:10px 0;margin:10px 0}
+ .metrics>div{padding:0 12px}.metrics>div:nth-child(3){border:0}.stat b{font-size:22px}.metrics small{font-size:12px}
+ #graph{height:26px}#wire .line{gap:8px}.meterTitle{gap:5px;font-size:14px}.meterTitle svg{display:none}
+ #meterToggle{min-width:0;padding:7px;font-size:13px}#globalRate,#coverage{font-size:12px}
+ #tools{gap:6px}#alertBtn{margin-left:auto}.tabs,nav{display:grid;grid-template-columns:repeat(3,1fr);padding:0 5px}
+ .tabs button,nav button{padding:7px 0}nav{grid-template-columns:repeat(4,1fr)}nav button:last-child{grid-column:span 4}
+ .row{font-size:13px;gap:4px;padding-inline:10px}.speed .row{grid-template-columns:minmax(0,1fr) 62px 62px}.speed .row>div:nth-child(2){display:none}
+ .ai .line{gap:5px}.ai .flex{justify-content:space-between}#alertBox .flex{gap:7px}
+ #detail{height:max(650px,98dvh)}#processes{height:max(440px,75dvh)}
+}
+
+
+#pager{border-top:1px solid var(--edge);padding:6px var(--p);display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fafcfe}
+#pager button{padding:4px 12px;min-height:30px}
+#status.stale{color:#ffe69c}
+#badge.idle{background:#eef2f6;color:#506577}
+#mlscore{white-space:nowrap}
+#wireStatus{max-width:100%}
+#panes .pane{overflow-wrap:anywhere}
+#learning .line{flex-wrap:wrap}
+#meterToggle:focus-visible{outline-color:#075645}
+#answer:focus-visible,#panes:focus-visible{outline:2px solid #7564c9;outline-offset:-2px}
+@media(max-width:680px){
+ nav{display:flex;flex-wrap:wrap;gap:0 4px;justify-content:flex-start}
+ nav button{font-size:12px;flex:1}
+ .identity{padding:10px var(--p)}
+ #status{max-width:110px}
+ .meterTitle{flex-wrap:wrap}
+}
+#outBtn{margin-left:auto;white-space:nowrap;background:#12665e;color:white;border-color:#12665e}
+#outBtn[aria-expanded=true]{background:#d8f5ee;color:#07594f}
+#out{padding:var(--p)}
+.outFilters,.outGrid{display:grid;gap:10px}
+.outFilters{grid-template-columns:1.2fr 1fr auto auto auto;margin:14px 0 8px}
+.outFilters input{min-width:0}
+.outGrid{grid-template-columns:minmax(0,1.25fr) minmax(350px,1fr);height:clamp(390px,calc(100dvh - 540px),870px);gap:16px}
+#outList,#outDetails{overflow:auto;scrollbar-width:thin;overflow-wrap:anywhere;border:1px solid var(--edge);border-radius:10px}
+.outPages{margin-bottom:8px}.outPages button{min-height:28px;padding:4px 12px}
+#outDetails{padding:14px;background:#f9fbfd}
+.outRow{display:grid;align-items:center;gap:9px;grid-template-columns:90px 1fr 100px;text-align:left;width:100%;border:none;border-bottom:1px solid var(--edge);border-radius:0;padding:12px 13px}
+.outRow[aria-pressed=true]{background:#e4f7f2;box-shadow:inset 4px 0 #00957e}
+.outRow>span:last-child{text-align:right}
+.outRow small,.outFact small{display:block;font-weight:400}
+.outRow>span:nth-child(2){min-width:0}
+.outFact{padding:10px 0;border-bottom:1px solid var(--edge);font-size:13px;line-height:1.65}
+.outFact strong{display:block}
+.outRow em,#outDetails em{display:inline-block;font:600 12px "Segoe UI","Malgun Gothic",sans-serif;border-radius:6px;padding:4px 6px;margin-top:4px;background:#e7edf4;color:#43576c}
+em.read,em.child,#outDetails em.read,#outDetails em.child,.outRow em.read,.outRow em.child{background:#fff1d6;color:#8d4a00}
+.outRow em.request,#outDetails em.request{background:#cef3e4;color:#065e4a}
+.outHint{margin-top:12px;color:var(--muted);font-size:12px;line-height:1.7}
+#outDetails h3{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;margin:0}
+#outDetails .line{margin-top:12px}
+@media(max-width:1000px){.outFilters{grid-template-columns:repeat(2,minmax(0,1fr))}.outFilters button{grid-column:span 2}#tools{flex-wrap:wrap}}
+@media(max-width:860px){.outGrid{grid-template-columns:100%;height:auto}#outList{max-height:35vh}#outDetails{max-height:60vh}.outTop,.outPages{flex-wrap:wrap}.outRow{grid-template-columns:68px minmax(0,1fr) 83px;padding:10px 7px;gap:6px;font-size:12px}.outRow em{font-size:11px}.outTop .flex{flex-wrap:wrap}#tools{gap:6px}#outBtn{margin-left:0}}
+@media(max-width:500px){.outFilters input{grid-column:span 2}#tools #coverage{width:100%}.outFilters select{min-width:0;font-size:12px;padding:4px}}
+
+</style>
+<header><div><svg width="32" height="32" viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#56edc9"/><path d="M4 17h6l4-10 4 18 4-11 2 3h4" stroke="#102333" fill="none" stroke-width="2.5"/></svg><strong>TracePort</strong><h1>프로세스 모니터</h1><small id="stamp"></small><span id="status">연결 중</span><button id="stop">감시 종료</button></div></header>
+<main><div class="metrics"><div class="stat"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z"/></svg></i><div><small>실행 중인 프로세스</small><b id="running">–</b></div></div><div class="stat"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 8V3H3v5h6z M15 21h6v-5h-6z M6 8v10h9 M9 5h9v11"/></svg></i><div><small>외부 TCP 연결</small><b id="num">–</b></div></div><div class="stat"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M2 12h20 M12 2q-9 10 0 20 9-10 0-20"/></svg></i><div><small>고유 공인 IP</small><b id="ips">–</b></div></div><div><div class="line"><small>외부 연결 추이</small><small>최근 60회</small></div><svg id="graph" viewBox="0 0 300 44" preserveAspectRatio="none"><defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#0eb797" stop-opacity=".3"/><stop offset="1" stop-color="#0eb797" stop-opacity="0"/></linearGradient></defs><path id="area" fill="url(#fade)"/><path id="curve" stroke="#009886" stroke-width="2" fill="none"/></svg></div></div>
+<div id="wire"><div class="line flex"><div class="flex meterTitle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><b>TraceMeter</b><span id="wireStatus">확인 중</span></div><div id="globalRate"></div><button id="meterToggle" disabled>TraceMeter 확인 중</button></div>
+<div id="meterNote" role="status"></div></div>
+<div id="tools"><div id="coverage">감사 상태 확인 중</div><button id="outBtn" aria-controls="out" aria-expanded="false">↗ 외부 송신 추적</button><button id="alertBtn" aria-expanded="false" aria-controls="alertBox"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9 M10 21h4"/></svg>자동 알림 <span id="unread" class="tag"></span><span class="chev">⌄</span></button></div>
+<section id="alertBox" class="pad" hidden><div class="line flex"><h2>알림 및 판정 기록</h2><div class="flex"><label>분석 기준 <select id="threshold"><option value="30">30점</option><option value="40">40점</option><option value="50">50점</option><option value="60">60점</option><option value="70">70점</option><option value="80">80점</option><option value="90">90점</option></select></label><label>Qwen3 자동 분석　<select id="autoMode"><option value="auto">GPU 자동</option><option value="cpu">CPU 전용</option><option value="off">꺼짐 · 기록만</option></select></label><button id="readAll">모두 읽음</button></div></div>
+<div class="line flex" style="margin:14px 0"><select id="riskFilter"><option value="warn">위험 경고</option><option value="all">전체 판정 기록</option><option value="ai">AI 심사</option><option value="failed">분석 실패</option></select><small id="riskCount"></small><div class="flex"><button id="prevPage">이전</button><button id="nextPage">다음</button></div></div>
+<details><summary>점수와 알림 기준</summary><p>파일 읽기 10점, 민감 파일명 읽기 55점, 특권 감사 45점, 일부 민감 파일명 열림 30점 중 한 항목을 적용합니다. 일부 브라우저의 자체 인증 저장소로 추정되는 파일명은 10점입니다.</p>
+<p>60초 안에 처음 관측된 공인 TCP 연결 또는 기존 연결의 송신에 대해 실행 경로별 첫 IP 15점, 5초 이내 10점, 60초 내 서로 다른 파일 10개 이상 읽기 25점을 더합니다. 상한은 100점입니다.</p>
+<p>새 판정부터 기준 이상만 Qwen3가 재검토합니다. 추가 확인이 필요한 경우에만 알립니다. 동일 프로세스·IP·포트·점수 근거는 10분간 판정을 재사용합니다. AI가 꺼져 있거나 실패하면 기록만 합니다. 송신량만으로 파일 전송이나 사용자 승인을 판단할 수 없습니다.</p></details>
+<div id="notices" style="max-height:260px;overflow:auto;margin-top:10px"></div></section>
+<section id="out" hidden>
+<div class="line outTop"><h2>외부 송신 추적</h2><div class="flex"><button id="outLive">실시간 일시정지</button><button id="outBack">프로세스 목록으로</button></div></div>
+<div class="outFilters">
+<input id="outFind" maxlength="160" type="search" aria-label="송신 프로세스 또는 목적지" placeholder="프로세스 · PID · IP · 포트">
+<input id="outFile" maxlength="160" type="search" aria-label="읽기 후보 파일 경로" placeholder="읽기 후보 파일명 또는 경로">
+<select id="outLevel" aria-label="증거 또는 연결 유형"><option value="">모든 외부 송신</option><option value="read">읽기 후보 있음</option><option value="request">검색 요청 확인</option><option value="unknown">내용 미확인</option><option value="unassigned">프로세스 미식별</option><option value="existing">기존 TCP 송신</option></select>
+<select id="outProto" aria-label="전송 프로토콜"><option value="">TCP + UDP</option><option>TCP</option><option>UDP</option></select>
+<button id="outReset">초기화</button></div>
+<div class="line outPages"><small id="outHealth" role="status"></small><div class="flex"><button id="newer">이전</button><button id="older">다음</button></div></div>
+<div class="outGrid"><div id="outList" aria-label="송신 이력"></div><div id="outDetails" aria-label="선택한 송신 근거"></div></div>
+<div class="outHint">최근 7일 · 공인 IP로 송신한 TCP·UDP를 프로세스와 소켓별로 약 1초씩 묶어 첫 송신 시각에 표시합니다. 패킷 본문은 저장하지 않습니다. 측정 중단·이벤트 손실·감사 범위 밖 활동은 누락될 수 있습니다.</div>
+</section>
+
+<div class="grid"><section id="processes"><div class="tabs"><button class="on">외부 연결 중</button><button>실행 중</button><button>연결 이력</button><button>파일·권한</button><button>행동 학습</button><button>송수신</button></div>
+<div class="searchbar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6"/></svg><input id="search" type="search" placeholder="프로세스 이름, PID 또는 경로 검색" aria-label="프로세스 검색"><small id="count"></small></div>
+<div class="row head"><div>프로세스 / 실행 경로</div><div>PID</div><div>연결</div><div>누적</div></div><div id="list"></div><div id="pager" hidden><button id="listPrev">이전</button><small id="pageLabel"></small><button id="listNext">다음</button></div></section>
+<section id="detail"><button id="back">← 프로세스 목록</button><div id="emptyDetail" hidden>목록에서 프로세스를 선택하세요.</div><div id="inspect"><div class="identity"><div class="line"><h2 id="name">프로세스 선택</h2><span id="badge" class="tag"></span></div><small id="info"></small><div id="path"></div></div><div class="ai"><div class="line flex"><h2><span>✧</span> Qwen3 <small>1.7B</small></h2><div class="flex"><select id="mode" aria-label="Qwen3 수동 분석 방식"><option value="off">수동 분석 꺼짐</option><option value="auto">GPU 자동</option><option value="cpu">CPU 전용</option></select><button id="ask" disabled>행위 분석</button></div></div><div id="answer" class="muted"></div></div><nav id="detailTabs" aria-label="프로세스 상세"><button>송수신</button><button>접속 이력</button><button>파일·권한</button><button>행동 학습</button><button>프로세스 조사</button></nav><div id="panes"><div class="pane" hidden><div id="io"></div><div class="line"><h3>송수신 기록 <small>최근 60건</small></h3><button id="outProcess">같은 이름의 외부 송신 ↗</button></div><div id="xlog"></div></div><div class="pane" hidden><div class="line" style="margin:22px 0 10px"><h2>외부 접속 이력</h2><button id="csv">CSV 저장 ↓</button></div>
+<input id="filter" placeholder="목적지 IP 필터 · 최근 500건" aria-label="목적지 IP 필터"><div id="events"></div></div><div class="pane" hidden><div class="line" style="margin-top:18px"><h2>파일 · 권한 타임라인</h2><select id="kind"><option value="">전체 활동</option><option>파일 감사</option><option>특권 감사</option><option>열림 관측</option><option>토큰 상태</option><option>연결 근접</option></select></div>
+<div id="facts"></div><input id="fileq" placeholder="파일 경로 또는 권한 검색 · 최근 500건"><div id="logs"></div>
+<small>열림은 읽기 증거가 아니며, 토큰은 보유 상태입니다. 감사 이벤트는 현재 사용자에 한합니다. 시간상 근접해도 유출을 입증하지 않습니다.</small>
+</div><div class="pane" hidden><div id="learning"><div class="line"><strong>행동 학습 <small id="mlstatus" style="display:inline"></small></strong><b id="mlscore"></b></div>
+<div id="mlcount"></div><div id="mlbars"></div><small id="mltime"></small><small id="mlcounts"></small><div id="mlwhy"></div><small id="mlparts"></small>
+<details><summary>학습과 제외 기준</summary><small>동일 실행 경로의 최근 7일 중 최대 720개 활동 표본을 사용합니다. PID별로 1분씩 집계하고 90초 기다린 뒤 반영합니다. 열림 관측은 실제 읽기·쓰기와 분리하며, Windows 4663 감사 기록만 읽기·쓰기 집계에 씁니다. 막대는 경로별 최근 16개 확정 표본입니다. 회색은 산정 전, 주황색은 제외입니다.<br>12개 학습 후 다음 표본부터 River와 통계로 평가하고 32개 학습 후 Isolation Forest를 추가합니다. 민감 파일명, 특권, 대량 활동, 위험 심사 대상, 이상도 60 이상은 제외합니다. 학습 중 이상도는 유출 확률이 아닙니다. 같은 분에 이미 측정된 이상도 60 이상은 다음 연관 판정에 15점을 더합니다.</small></details></div>
+</div><div class="pane" hidden><div id="look"><div class="line"><div><strong>프로세스 조사</strong><br><small id="query"></small></div><button id="lookup">알아보기 ↗</button></div>
+<small>클릭할 때만 위 검색어를 Bing과 DuckDuckGo로 보냅니다. 사내·비공개 이름은 검색을 피하세요. 파일명이 일치하는 자료만 로컬 Qwen3가 주제별로 분류합니다.</small><div id="found"></div></div>
+<details id="privacy"><summary>검색 통신 기록 · SearXNG 격리 상태</summary><small>검색 시에만 Linux 네트워크 격리 환경에서 SearXNG 엔진을 실행합니다. 직접 통신 시도가 감지되면 중단합니다. Windows 중계기는 Bing과 DuckDuckGo에만 요청합니다. 송신은 HTTP 요청 크기, 수신은 응답 본문 크기입니다. 최근 30회 표시.</small><div id="searchlog"></div></details></div></div></div></section></div><footer class="muted">Windows ETW 송수신 측정은 루프백을 제외한 TCP·UDP와 사설망을 포함합니다. 기존 TCP는 2초 이상 앞서 관측한 연결입니다.<br>외부 접속 이력은 약 1초 간격의 공인 TCP 관측입니다. 송수신 탭은 별도 ETW 측정입니다. 짧은 프로세스나 누락된 이벤트는 반영되지 않을 수 있으며, 전송 내용은 수집하지 않습니다.<br>기록은 이 PC에 7일간 보관됩니다. 창을 닫아도 감시가 계속됩니다. 중단하려면 위의 ‘감시 종료’를 누르세요.</footer></main>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;'),dt=t=>t?new Date(t*1000).toLocaleString('sv-SE'):'미확인';
+let tab=0,selected='',data,events=[],busy=false,stopped=false,seq=0,answers={},pending=false;
+async function api(u,post=false){let r=await fetch(u,{method:post?'POST':'GET',headers:{'X-Trace':'__TOKEN__'},signal:AbortSignal.timeout(post?180000:5000)});if(!r.ok)throw Error();return r.json()}
+function ai(){let off=$('mode').value==='off';$('ask').disabled=off||busy||!selected||(!events.length&&!currentLog.length);$('mode').disabled=busy;
+$('answer').textContent=off?'GPU 자동 또는 CPU 전용을 선택하면 이 프로세스를 분석할 수 있습니다.':busy?'로컬 분석 중…':answers[selected]||(!events.length&&!currentLog.length?'분석할 접속 또는 활동 기록이 없습니다.':'최근 활동 500건과 외부 연결의 연관 통계를 로컬에서 분석합니다. 파일 내용·경로·IP는 모델에 전달하지 않습니다.')}
+const found=new Map();
+let lookupKey='';
+function fmt(n){if(n==null)return '–';let i=0;while(n>=1024&&i<4){n/=1024;i++}return n.toFixed(i?1:0)+' '+['B','KiB','MiB','GiB','TiB'][i]}
+function weight(p){return (p.rate?.[0]||0)+(p.rate?.[1]||0)}
+let meterBusy=false;
+$('meterToggle').onclick=async()=>{
+ const btn=$('meterToggle'),mode=btn.dataset.mode;
+ if(meterBusy||!mode)return;
+ if(mode==='off'&&!confirm('TraceMeter만 끌까요? 송수신량 측정과 기존 연결 송신 감지가 중단됩니다. 파일 감사와 접속 기록은 계속되며 다음 TracePort 실행에도 꺼짐이 유지됩니다.'))return;
+ meterBusy=true;btn.disabled=true;
+ $('meterNote').textContent=mode==='off'?'TraceMeter 종료 중…':'관리자 승인 및 측정 시작 대기 중…';
+ try{
+   const result=await api('/meter?mode='+mode,true);
+   $('meterNote').textContent=result.ok?'':result.error;
+ }catch{$('meterNote').textContent='서버 응답을 확인할 수 없습니다.'}
+ finally{meterBusy=false;await poll()}
+};
+function wire(p){
+ let m=data.meter||{},live=!!m.beat;
+ const btn=$('meterToggle');
+ $('wire').classList.toggle('inactive',!live);btn.dataset.mode=m.running?'off':'on';
+ btn.textContent=m.running?'TraceMeter 끄기':'TraceMeter 켜기';
+ btn.disabled=meterBusy||m.running==null||stopped;
+ $('wireStatus').textContent=(m.state||'새로고침 필요');
+ $('globalRate').textContent=live?'↑ '+fmt(data.items.reduce((n,x)=>n+(x.rate?.[0]||0),0))+'/s　↓ '+fmt(data.items.reduce((n,x)=>n+(x.rate?.[1]||0),0))+'/s　ETW 누락 '+m.lost+' · 미귀속 '+m.skipped:m.running?'측정 상태 확인 중':m.enabled===false?'다음 실행에도 꺼짐 유지':'켜려면 관리자 승인 필요';
+ $('io').innerHTML=['↑ 송신','↓ 수신'].map((x,i)=>'<div><small>'+x+'</small><strong>'+fmt(p?.rate?.[i])+'/s</strong><small>누적 '+fmt(p?.bytes?.[i])+'</small></div>').join('');
+ $('query').textContent=p?.query||'검색할 수 없는 이름';
+ $('lookup').disabled=!!lookupKey||!p?.query;
+ $('lookup').textContent=lookupKey===selected&&lookupKey?'검색 중…':'알아보기 ↗';
+ let a=found.get(selected);
+ if($('found').entry!==a){$('found').entry=a;$('found').textContent=a?.msg?('검색 결과 · 참고용\n'+a.msg):'';
+ for(let ref of a?.refs||[]){let link=document.createElement('a');link.href=ref.url;link.rel='noopener noreferrer';link.target='_blank';link.textContent=(ref.topic?'['+ref.topic+'] ':'')+ref.host+' · '+ref.title;$('found').append(link)
+ if(ref.snippet){
+   let details=document.createElement('details'),label=document.createElement('summary')
+   label.textContent='검색 원문 일부 보기 · 내용 미검증'
+   details.append(label,document.createTextNode(ref.snippet))
+   $('found').append(details)
+ }}
+ }
+}
+async function showSearchLog(){
+ let rows=await api('/research-log');
+ $('searchlog').innerHTML=rows.map(r=>'<article>'+dt(r.ts)+' · '+esc(r.q)+r.log.map(x=>'<small>'+esc(x.step)+' · '+esc(x.status)+(x.attempts!=null?' · 직접 통신 시도 '+x.attempts+'회':!x.method?'':' · '+esc(x.method||'')+' '+esc(x.ip||'')+' ↑ '+fmt(x.sent)+' ↓ '+fmt(x.received)+'<br>'+esc(x.url||'')+' '+esc(x.body||''))+'</small>').join('')+'</article>').join('')||'검색 이력 없음'
+}
+$('privacy').ontoggle=()=>{if($('privacy').open)showSearchLog()};
+$('lookup').onclick=async e=>{
+ if(!e.isTrusted||!selected||lookupKey)return;
+ let k=selected;lookupKey=k;found.set(k,{msg:'격리된 SearXNG 검색 및 로컬 분석 중…'});wire(data.items.find(x=>x.k===k));
+ try{found.set(k,await api('/research?k='+encodeURIComponent(k),true))}catch{found.set(k,{msg:'요청 실패 · 검색 통신 기록을 확인하세요.'})}
+ finally{lookupKey='';wire(data.items.find(x=>x.k===selected));showSearchLog()}
+};
+let page=0;
+const pageSize=80;
+function changePage(next){
+ page=next;selected='';$('filter').value='';render();$('list').scrollTop=0
+}
+$('listPrev').onclick=()=>changePage(page-1);
+$('listNext').onclick=()=>changePage(page+1);
+function render(reset=false){
+ if(!data)return;
+ let q=$('search').value.toLowerCase(),a=data.items.filter(p=>(tab===0?p.n:tab===1?p.run:tab===2?p.total:tab===3?p.logs:tab===4?p.ml:p.bytes)&&[p.name,p.pid,p.path].join(' ').toLowerCase().includes(q));
+ a.sort((x,y)=>(tab===5?(weight(y)-weight(x)||y.bytes[0]-x.bytes[0]):tab===4?((y.ml.score??-1)-(x.ml.score??-1)||y.ml.n-x.ml.n):tab===3?y.recent-x.recent:tab===2?y.seen-x.seen:y.n-x.n)||x.name.localeCompare(y.name)||x.pid-y.pid);
+ $('count').textContent=a.length+'개';
+ const pages=Math.ceil(a.length/pageSize);
+ if(reset)page=0;
+ page=Math.max(0,Math.min(page,pages-1));
+ $('pager').hidden=pages<2;
+ $('pageLabel').textContent=(page+1)+' / '+pages+' 페이지';
+ $('listPrev').disabled=page===0;$('listNext').disabled=page>=pages-1;
+ a=a.slice(page*pageSize,(page+1)*pageSize);
+ if(reset||!selected||!data.items.some(p=>p.k===selected))selected=a[0]?.k||'';
+ let heads=document.querySelectorAll('.head div');heads[2].textContent=tab===4?'학습량':'연결';heads[3].textContent=tab===4?'이상도':'누적';
+ $('list').parentElement.classList.toggle('speed',tab===5);
+ if(tab===5){heads[2].textContent='↑ 송신/초';heads[3].textContent='↓ 수신/초'}
+ let html=a.map(p=>'<button aria-pressed="'+(selected===p.k)+'" class="row '+(selected===p.k?'sel':'')+'" data-k="'+p.k+'"><div><strong class="clip"><i class="dot '+(p.n?'y':'')+'"></i>'+esc(p.name)+(tab===3?' · '+p.logs+'건 · '+dt(p.recent).slice(5):tab===4?' · '+esc(p.ml.state):'')+'</strong><small class="clip">'+esc(p.path||'경로 미확인')+'</small></div><div>'+p.pid+'</div><b class="green">'+(tab===5?fmt(p.rate?.[0]):tab===4?p.ml.n:p.n)+'</b><div class="'+(tab===4&&p.ml.score>=60?'link':'')+'">'+(tab===5?fmt(p.rate?.[1]):tab===4?(p.ml.score??'–'):p.total)+'</div></button>').join('')||'<div class="empty">표시할 프로세스가 없습니다.</div>';
+ if($('list').saved!==html){
+ const focus=$('list').contains(document.activeElement)?document.activeElement.dataset.k:null;
+ $('list').innerHTML=html;$('list').saved=html;
+ if(focus)$('list').querySelector('[data-k="'+CSS.escape(focus)+'"]')?.focus({preventScroll:true})
+ }
+ let p=data.items.find(p=>p.k===selected);$('name').textContent=p?.name||'프로세스 선택';$('badge').textContent=p?(p.n?'외부 연결 중':p.run?'실행 중':p.born?'종료됨':'실행 상태 미확인'):'';
+ $('badge').classList.toggle('idle',!p?.run);
+ $('path').textContent=p?.path||'경로 미확인 · 권한 제한 또는 시스템 프로세스';$('info').textContent=p?'PID '+p.pid+'　·　시작 '+dt(p.born)+'　·　누적 '+p.total+'건':'';
+ if(reset){$('filter').value='';$('list').scrollTop=0}
+ $('inspect').hidden=!p;$('emptyDetail').hidden=!!p;
+ if(!p)closeDetail();
+ wire(p);if($('out').hidden){loadActivity();loadEvents()}
+}
+function learning(m){
+ let e=m?.event,n=m?.n||0,score=e?.score;
+ $('mlstatus').textContent=data.learning==='작동 중'?(n>=32?'세 모델 준비':n>=12?'기본 학습 완료':'표본 수집 중'):data.learning;
+ $('mlscore').textContent='이상도 '+(score==null?'–':score+' / 100');$('mlscore').className=score>=60?'link':'green';
+ $('mlcount').textContent='학습 '+n+(n<12?' / 12':'')+'　·　제외 '+(m?.excluded||0)+'　·　대기 '+(m?.waiting||0);
+ $('mlbars').innerHTML=(m?.recent||[]).map(a=>'<i title="'+dt(a.t)+' · '+(a.score??'산정 전')+' · '+esc(a.reason||a.state)+'" style="height:'+Math.max(5,(a.score||0)*.36)+'px;background:'+(a.reason?'#db822e':a.score==null?'#acbecb':'#009688')+'"></i>').join('');
+ $('mlbars').style.display=m?.recent.length?'flex':'none';
+ $('mltime').textContent=e?'선택 PID · '+dt(e.t)+'부터 1분 · '+e.state:'선택 PID의 활동 표본이 아직 없습니다.';
+ $('mlcounts').textContent=e?'열림 관측 '+e.v[3]+' · 감사 읽기 '+e.v[4]+' · 감사 쓰기/추가/삭제 '+e.v[5]+' · TCP 연결 '+e.v[0]:'';
+ $('mlwhy').textContent=e?[e.reason,e.signals.length?'증가 항목 '+e.signals.join(', '):''].filter(Boolean).join(' · '):'';
+ $('mlparts').textContent=score==null?'다음 평가에 필요한 학습 표본 '+Math.max(0,12-n)+'개':'통계 '+e.parts.stat+'　River '+e.parts.river+'　Isolation Forest '+(e.parts.iso??'대기');
+}
+let currentLog=[],actKey='',actSeq=0;
+function showLog(){
+ let q=$('fileq').value.toLowerCase(),type=$('kind').value;
+ let a=currentLog.filter(d=>(!type||(type==='연결 근접'?d.ip:d.kind===type))&&(d.file+' '+d.detail).toLowerCase().includes(q));
+ let markup=a.map(d=>'<article><small>'+dt(d.ts).slice(5)+' · '+esc(d.kind)+(d.source==='snapshot'?'':' #'+esc(d.source))+'</small><div><strong>'+esc(d.detail)+'</strong> '+(d.sensitive?' · 민감 파일명 추정':'')+'</div><div>'+esc(d.file)+'</div>'+(d.ip?'<div class="link">↳ '+d.delay+'초 뒤 '+(d.sent?'기존 연결 송신 '+fmt(d.sent):'연결 첫 관측')+' · '+esc(d.ip)+' / '+d.port+'</div>':'')+'</article>').join('')||'<div class="empty">이 조건의 활동 기록이 없습니다.</div>';
+ if($('logs').saved!==markup){$('logs').innerHTML=markup;$('logs').saved=markup}
+}
+$('kind').onchange=showLog;$('fileq').oninput=showLog;
+async function loadActivity(){
+ let k=selected,n=++actSeq;
+ if(actKey!==k){$('panes').scrollTop=0;$('answer').scrollTop=0;learning(null);actKey=k;$('xlog').innerHTML='';currentLog=[];$('fileq').value='';$('kind').value='';$('facts').textContent='';showLog();$('logs').scrollTop=0}
+ if(!k)return;
+ try{let r=await api('/activity?k='+encodeURIComponent(k));if(n!==actSeq)return;
+ $('xlog').innerHTML=(r.traffic||[]).map(x=>'<div><small>'+dt(x.ts)+' · '+esc(x.proto)+(x.external?' · 공인':' · 내부')+(x.existing?' · 기존 연결 송신':'')+'</small><br>'+esc(x.ip)+' / '+x.port+'　↑ '+fmt(x.up)+'　↓ '+fmt(x.down)+'</div>').join('')||'측정 이력 없음';
+ learning(r.ml);currentLog=r.log;let f=r.facts;
+ $('facts').textContent='60초 내 새 연결 또는 기존 연결 송신  ·  파일 읽기 '+f['감사된 파일 읽기 후 연결']+'건  /  특권 감사 '+f['특권 감사 후 연결']+'건  /  열림 관측 '+f['열림 관측 후 연결']+'건';
+ showLog();ai()
+ }catch{$('facts').textContent='활동 조회 실패'}
+}
+async function loadEvents(){
+ let n=++seq,k=selected,ip=$('filter').value.trim(),key=k+'|'+ip;
+ if($('events').key!==key){$('events').key=key;$('events').innerHTML='';events=[];$('csv').disabled=true;ai()}
+ try{let list=k?await api('/events?k='+encodeURIComponent(k)+'&ip='+encodeURIComponent(ip)):[];
+ if(n!==seq)return;events=list;$('csv').disabled=!list.length;
+ $('events').innerHTML=list.map(e=>'<div class="ev"><div class="line"><b>'+esc((e.ip.includes(':')?'['+e.ip+']':e.ip)+':'+e.port)+'</b><small class="'+(e.active?'green':'')+'">'+(e.active?'● 연결 중':'관측 종료')+'</small></div><small>'+dt(e.first).slice(5)+' ~ '+dt(e.last).slice(5)+'　·　로컬 '+e.local+(e.up==null?'':'　↑ '+fmt(e.up)+' ↓ '+fmt(e.down))+'</small></div>').join('')||'<div class="empty">해당 접속 기록이 없습니다.</div>';ai()
+ }catch{$('events').textContent='이력 조회 실패'}
+}
+async function poll(){if(pending||stopped)return;pending=true;try{let s=await api('/state');if(!s.items||s.error)throw Error();
+ const lag=Math.floor(Date.now()/1000-s.now);
+ data=s;
+ let cov=s.coverage||{},labels={live:'Windows 감사 중',off:'Windows 감사 꺼짐 · Audit.cmd로 시작',stale:'감사 수신 지연 · 수집기 확인 필요',setup:'Windows 감사 준비 중',error:'감사 오류 · 설정 확인 필요',ended:'감사 세션 종료',restore_error:'감사 설정 복원 실패 · 확인 필요'};
+ $('coverage').textContent=(labels[cov.audit]||'서버 업데이트 필요')+'   ·   열린 파일 표본 '+(cov.sample||0)+'개   ·   행동 학습 '+s.learning;$('coverage').className=cov.audit==='live'?'':'warn';
+ $('status').textContent=lag>5?'갱신 지연 '+lag+'초':'● 감시 중';$('status').classList.toggle('stale',lag>5);$('stamp').textContent=dt(s.now)+' 갱신';$('running').textContent=s.items.filter(p=>p.run).length;$('num').textContent=s.connections;$('ips').textContent=s.ips;
+ let t=s.trend,m=Math.max(1,...t),d=t.map((v,i)=>(i?'L':'M')+(300-(t.length-i-1)*5)+' '+(42-v/m*37)).join(' ');$('curve').setAttribute('d',d);$('area').setAttribute('d',d+' L300 44 L'+(300-(t.length-1)*5)+' 44Z');render()
+ }catch{$('status').classList.add('stale');$('status').textContent='갱신 중단 · 마지막 기록'}finally{pending=false}}
+$('list').onclick=e=>{let b=e.target.closest('button');if(b){selected=b.dataset.k;$('filter').value='';render();openDetail()}};
+document.querySelectorAll('.tabs button').forEach((b,i)=>b.onclick=()=>{document.querySelector('.tabs .on').classList.remove('on');b.classList.add('on');tab=i;panel([0,0,1,2,3,0][tab]);render(true)});
+$('search').oninput=()=>render(true);$('filter').oninput=loadEvents;$('mode').onchange=()=>{answers={};ai()};
+$('ask').onclick=async()=>{let k=selected;busy=true;ai();try{answers[k]=dt(Date.now()/1000)+' · AI 요약 (검증 필요)\n'+(await api('/ai?k='+encodeURIComponent(k)+'&mode='+$('mode').value,true)).msg}catch{answers[k]='분석 요청 실패'}busy=false;ai()};
+$('csv').onclick=()=>{let fields=['name','pid','path','ip','port','local','first','last','active','up','down'],csv=[fields.join(','),...events.map(r=>fields.map(f=>'"'+String(['first','last'].includes(f)?dt(r[f]):r[f]??'').replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(','))].join('\r\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));a.download='traceport-'+selected+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
+$('stop').onclick=async()=>{if(confirm('기록은 유지하고 감시 서버를 종료할까요?')){await api('/stop',true);stopped=true;$('meterToggle').disabled=true;$('status').textContent='감시 종료';$('stop').disabled=true}};
+let newest=0,rev=0,offset=0;
+async function notices(q=''){
+ let version=++rev;
+ try{
+ let r=await api('/alerts'+(q?q+'&':'?')+'filter='+$('riskFilter').value+'&offset='+offset,!!q);if(version!==rev)return;
+ if(document.activeElement!==$('autoMode')||q)$('autoMode').value=r.mode;
+ if(document.activeElement!==$('threshold')||q)$('threshold').value=r.threshold;
+ $('unread').textContent='안 읽음 '+r.unread+(r.failed?' · 분석 실패 '+r.failed:'');$('alertBtn').classList.toggle('attention',!!(r.unread||r.failed));newest=r.recent[0]?.id||0;
+ $('riskCount').textContent='7일간 '+r.total+'건'+(r.total?' · '+(offset+1)+'–'+(offset+r.recent.length):'');
+ $('prevPage').disabled=!offset;$('nextPage').disabled=offset+40>=r.total;
+ $('readAll').disabled=$('riskFilter').value!=='warn'||!r.unread;
+ let html=r.recent.map(e=>'<article style="border-top:1px solid #e3e9ed;padding:12px 0;line-height:1.65"><div class="line flex"><strong class="'+(e.stage==='경고'?'link':'green')+'">'+(!e.seen&&e.stage==='경고'?'● ':'')+'#'+e.id+' · '+esc(e.stage)+' · '+(e.score==null?'':e.score+'점 / 기준 '+e.cutoff+'점 · ')+(e.drill?'[모의 훈련] ':'')+esc(e.name)+'</strong><button data-key="'+esc(e.k)+'">기록 보기</button></div><small>'+dt(e.ts)+'　'+esc(e.ip)+' / '+e.port+'　·　'+e.delay+'초 뒤 '+(e.reason.includes('기존')?'기존 연결 송신':'연결')+'　'+esc(e.notice||'')+'</small><div>'+esc(e.basis?Object.entries(JSON.parse(e.basis)).map(([n,v])=>n+' +'+v).join(' · '):e.reason)+'</div><div style="overflow-wrap:anywhere">'+esc(e.file||e.detail||'')+'</div>'+esc(e.report||'')+'</article>').join('')||'<small>이 조건의 기록이 없습니다.</small>';
+ if($('notices').saved!==html){$('notices').innerHTML=html;$('notices').saved=html}
+ }catch{$('unread').textContent='연결 확인 필요'}
+}
+$('threshold').onchange=()=>notices('?threshold='+$('threshold').value);
+$('riskFilter').onchange=()=>{offset=0;notices()};
+$('prevPage').onclick=()=>{offset=Math.max(0,offset-40);notices()};
+$('nextPage').onclick=()=>{offset+=40;notices()};
+$('autoMode').onchange=()=>notices('?mode='+$('autoMode').value);
+$('readAll').onclick=()=>notices('?seen='+newest);
+$('notices').onclick=e=>{let k=e.target.dataset.key;if(!k)return;$('search').value='';document.querySelectorAll('.tabs button')[3].click();
+ let ranked=data.items.filter(p=>p.logs).sort((a,b)=>b.recent-a.recent||a.name.localeCompare(b.name)||a.pid-b.pid);
+ page=Math.max(0,Math.floor(ranked.findIndex(p=>p.k===k)/pageSize));selected=k;$('kind').value='';render();alertsOpen(false);$('list').querySelector('.sel')?.scrollIntoView({block:'nearest'});openDetail();$('detail').scrollIntoView({block:'nearest'})};
+function panel(i){
+ document.querySelectorAll('#detailTabs button').forEach((btn,j)=>btn.setAttribute('aria-pressed',j===i));
+ document.querySelectorAll('.pane').forEach((el,j)=>el.hidden=j!==i);
+ $('panes').scrollTop=0
+}
+document.querySelectorAll('#detailTabs button').forEach((btn,i)=>btn.onclick=()=>panel(i));
+panel(0);
+function alertsOpen(show){
+ if(show)outShow(false);
+ $('alertBox').hidden=!show;
+ $('alertBtn').setAttribute('aria-expanded',show);
+}
+$('alertBtn').onclick=()=>alertsOpen($('alertBox').hidden);
+$('coverage').title='현재 사용자 문서 및 바탕 화면의 파일 접근과 민감한 특권 사용을 감사합니다.';
+function openDetail(){
+ if(matchMedia('(max-width: 900px)').matches){
+   document.querySelector('.grid').classList.add('showDetail');
+   $('detail').scrollIntoView({block:'start'});$('back').focus({preventScroll:true})
+ }
+}
+function closeDetail(){document.querySelector('.grid').classList.remove('showDetail')}
+$('back').onclick=()=>{
+ closeDetail();$('processes').scrollIntoView({block:'start'});
+ $('list').querySelector('.sel')?.focus({preventScroll:true})
+};
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){
+   if(!$('alertBox').hidden)alertsOpen(false);
+   else if(document.querySelector('.showDetail'))$('back').click()
+ }
+});
+
+
+for(const [id,label] of Object.entries({riskFilter:'판정 기록 필터',kind:'파일 활동 종류',fileq:'파일 또는 권한 검색'}))$(id).setAttribute('aria-label',label);
+// Keep the inspected batch stable while new observations arrive.
+const outLabels={request:'검색 요청 확인',read:'출처 추정',child:'자식 연관 추정',unknown:'내용 미확인'};
+let cursors=[''],nextCursor='',outAuto=true,outKey=0,outRev=0,outSeq=0,outTimer,readSkip=0,fetchingOut=false;
+const outTime=t=>dt(t)+'.'+String(Math.round(t*1000)%1000).padStart(3,'0');
+function setAuto(v){
+ outAuto=v;$('outLive').textContent=v?'실시간 일시정지':'최신 송신 보기';
+}
+function outShow(v){
+ $('out').hidden=!v;document.querySelector('.grid').hidden=v;
+ $('outBtn').setAttribute('aria-expanded',v);
+ if(v){alertsOpen(false);outResetPage()}else{clearTimeout(outTimer);outRev++;outSeq++;if(data)render()}
+}
+function outResetPage(){
+ cursors=[''];setAuto(true);outKey=0;readSkip=0;outSeq++;
+ $('outDetails').textContent='송신 근거를 불러오는 중…';
+ $('outList').scrollTop=0;loadOut();
+}
+function pickBatch(id){
+ outKey=id;readSkip=0;$('outDetails').scrollTop=0;
+ for(const b of $('outList').children)b.setAttribute('aria-pressed',Number(b.dataset.tx)===id);
+ detailOut()
+}
+function peer(x){return (x.ip.includes(':')?'['+x.ip+']':x.ip)+':'+x.port}
+function procLabel(x){return (x.name||'프로세스 미식별')+' · PID '+(x.pid||'–')}
+async function loadOut(){
+ if($('out').hidden||stopped)return;
+ const rev=++outRev;
+ fetchingOut=true;
+ const q=new URLSearchParams({find:$('outFind').value,file:$('outFile').value,proto:$('outProto').value,level:$('outLevel').value,before:cursors.at(-1)});
+ try{
+  const r=await api('/outbound?'+q);if(rev!==outRev)return;
+  nextCursor=r.next;$('older').disabled=!r.next;$('newer').disabled=cursors.length===1;
+  const meter=data?.meter;
+  $('outHealth').textContent=(meter?.beat?'':'측정 상태 확인 필요 · ')+(outAuto?'실시간':'목록 멈춤')+'  ·  '+cursors.length+'페이지  ·  '+r.items.length+'건 표시';
+  const html=r.items.map(x=>'<button class="outRow" data-tx="'+x.id+'" aria-pressed="'+(outKey===x.id)+'"><span>'+outTime(x.tx).slice(11)+'<small>'+dt(x.tx).slice(0,10)+'</small></span><span><b class="clip">'+esc(procLabel(x))+'</b><small>'+esc(peer(x))+' · '+x.proto+(x.existing?' · 기존':'')+'</small></span><span>↑ '+fmt(x.up)+'<br><em class="'+x.level+'">'+outLabels[x.level]+'</em></span></button>').join('');
+  const list=$('outList');
+  if(list.saved!==html){
+   const focus=document.activeElement?.dataset?.tx;
+   list.innerHTML=html||'<div class="empty">이 조건의 송신 기록이 없습니다.</div>';list.saved=html;
+   if(focus)list.querySelector('[data-tx="'+focus+'"]')?.focus({preventScroll:true})
+  }
+  if((!outKey||outAuto)&&r.items.length&&outKey!==r.items[0].id)pickBatch(r.items[0].id);
+  else if(!r.items.length){outSeq++;outKey=0;$('outDetails').textContent='조건을 변경하거나 새 송신을 기다려 주세요.';}
+  else if(outAuto)detailOut();
+ }catch{if(rev===outRev)$('outHealth').textContent='송신 목록 조회 실패 · 다시 시도하세요.'}
+ finally{if(rev===outRev)fetchingOut=false}
+}
+async function detailOut(){
+ const seq=++outSeq;
+ try{
+  const x=await api('/outbound?id='+outKey+'&skip='+readSkip);
+  if(seq!==outSeq)return;
+  const box=$('outDetails');
+  if(x.missing){box.textContent='보관 기간이 지났거나 찾을 수 없는 기록입니다.';return}
+  const req=x.request;
+  let html='<h3>송신 #'+x.id+'<em class="'+x.level+'">'+outLabels[x.level]+'</em></h3>'+
+   '<div class="outFact"><small>'+outTime(x.tx)+' · 로컬 포트 '+x.local+'</small><strong>'+esc(procLabel(x))+'</strong>'+esc(x.path||'실행 경로 미확인')+'</div>'+
+   '<div class="outFact"><small>ETW 송신 관측 · 수신 여부 미확인</small><strong>→ '+esc(peer(x))+' · '+x.proto+(x.existing?' · 기존 연결':'')+'</strong>'+x.up.toLocaleString()+' B 송신</div>';
+  if(req)html+='<div class="outFact"><strong>앱에서 송신을 확인한 검색 요청</strong>'+esc(req.method+' '+req.host+' · '+req.status)+'<br>'+esc(req.query)+'<small>TracePort 검색 중계기에서 요청 '+req.bytes+' B 송신 및 HTTP 응답을 기록했습니다. 이 묶음의 다른 내용은 미확인입니다.</small></div>';
+  html+='<div class="outHint">파일 내용 전송 미확인 · 직전 60초의 Windows 4663 읽기 기록을 대조합니다. 시간과 프로세스 관계만으로 실제 전송 여부를 판단할 수 없습니다.</div>';
+  if(!x.reads.length)html+='<div class="outFact">해당 시간대에 일치하는 읽기 기록이 없습니다.</div>';
+  for(const a of x.reads){
+   html+='<div class="outFact"><small>'+outTime(a.ts)+' · 송신 '+(x.tx-a.ts).toFixed(3)+'초 전</small><b>'+esc(procLabel(a))+'</b> · '+(a.same?'동일 프로세스':'자식 프로세스 · 데이터 전달 미확인')+'<strong>'+esc(a.file)+'</strong><small>4663 · '+esc(a.detail)+'</small></div>';
+  }
+  if(x.more||readSkip)html+='<div class="line"><button data-read="-50" '+(readSkip?'':'disabled')+'>이전 후보</button><button data-read="50" '+(x.more?'':'disabled')+'>다음 후보</button></div>';
+  if(x.context.length)html+='<h4>기타 활동 · 최근 10건</h4>'+x.context.map(a=>'<div class="outFact"><small>'+outTime(a.ts)+' · '+esc(a.kind)+'</small>'+esc(a.detail+' '+a.file)+'</div>').join('');
+  if(box.saved!==html||box.children.length===0){box.innerHTML=html;box.saved=html}
+ }catch{if(seq===outSeq)$('outDetails').textContent='세부 근거를 조회할 수 없습니다.'}
+}
+$('outBtn').onclick=()=>outShow($('out').hidden);
+$('outBack').onclick=()=>outShow(false);
+$('outList').onclick=e=>{const b=e.target.closest('[data-tx]');if(b){setAuto(false);pickBatch(+b.dataset.tx);loadOut()}};
+$('outDetails').onclick=e=>{if(e.target.dataset.read){readSkip=Math.max(0,readSkip+Number(e.target.dataset.read));detailOut();$('outDetails').scrollTop=0}};
+$('outLive').onclick=()=>{if(outAuto){setAuto(false);loadOut()}else outResetPage()};
+$('older').onclick=()=>{if(nextCursor){setAuto(false);cursors.push(nextCursor);outKey=0;$('outList').scrollTop=0;loadOut()}};
+$('newer').onclick=()=>{if(cursors.length>1){setAuto(false);cursors.pop();outKey=0;$('outList').scrollTop=0;loadOut()}};
+for(const id of ['outFind','outFile','outLevel','outProto'])$(id).oninput=()=>{clearTimeout(outTimer);outTimer=setTimeout(outResetPage,300)};
+$('outReset').onclick=()=>{for(const id of ['outFind','outFile','outLevel','outProto'])$(id).value='';outResetPage()};
+setInterval(()=>{if(!$('out').hidden&&outAuto&&!fetchingOut&&!document.hidden)loadOut()},3000);
+
+function openTrace(find,file){
+ $('outFind').value=find;$('outFile').value=file;$('outLevel').value='';$('outProto').value='';
+ outShow(true);$('out').scrollIntoView({block:'nearest'})
+}
+$('outProcess').onclick=()=>{
+ const p=data.items.find(x=>x.k===selected);if(p)openTrace(p.name,'')
+};
+function traceLink(){
+ if(!location.hash.startsWith('#outbound'))return;
+ const q=new URLSearchParams(location.hash.split('?')[1]||'');
+ openTrace((q.get('find')||'').slice(0,160),(q.get('file')||'').slice(0,160))
+}
+window.addEventListener('hashchange',traceLink);
+traceLink();
+ai();poll();setInterval(poll,1000);notices();setInterval(()=>notices(),3000);
+</script></html>
